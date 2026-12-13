@@ -1,0 +1,122 @@
+// =====================================================================
+//  PART 2 - PATH ALGORITHMS (part2_paths.h)
+//  Project: Computer Network Connectivity Analyzer (CS-222 DSA)
+//  Needs:   2025379.h (Graph)
+//  Gives:   Stack, Queue, MinHeap, BFS, DFS, Dijkstra, all routes
+//  Compile the whole project with:  g++ -std=c++11 -o analyzer part4_main.cpp
+//  (part4_main.cpp includes the other files, so keep all 4 in one folder)
+// =====================================================================
+
+#pragma once
+#include "2025379.h"
+
+// =====================================================================
+// =====================================================================
+//  PART 2 - PATH ALGORITHMS
+//  Stack, Queue, MinHeap (our own implementations), then:
+//    - Reachability check with BFS (queue) and DFS (stack)
+//    - Shortest path with Dijkstra's algorithm (min-heap)
+//    - All possible routes with recursion (backtracking DFS)
+//  Only devices/links that are UP are used by these algorithms.
+// =====================================================================
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  Stack (array based, LIFO). push / pop / isEmpty are all O(1).
+// ---------------------------------------------------------------------
+class Stack {
+private:
+    int data[MAX_DEVICES];
+    int topIndex;
+
+public:
+    Stack() : topIndex(-1) {}
+    bool isEmpty() const { return topIndex == -1; }
+    void push(int value) {
+        if (topIndex < MAX_DEVICES - 1) data[++topIndex] = value;
+    }
+    int pop() { return data[topIndex--]; }
+};
+
+// ---------------------------------------------------------------------
+//  Queue (circular array based, FIFO). enqueue / dequeue are O(1).
+// ---------------------------------------------------------------------
+class Queue {
+private:
+    int data[MAX_DEVICES];
+    int head;
+    int count;
+
+public:
+    Queue() : head(0), count(0) {}
+    bool isEmpty() const { return count == 0; }
+    void enqueue(int value) {
+        if (count < MAX_DEVICES) {
+            data[(head + count) % MAX_DEVICES] = value;
+            count++;
+        }
+    }
+    int dequeue() {
+        int value = data[head];
+        head = (head + 1) % MAX_DEVICES;
+        count--;
+        return value;
+    }
+};
+
+// ---------------------------------------------------------------------
+//  MinHeap: always gives the item with the smallest distance first.
+//  push / pop are O(log n). Used by Dijkstra.
+// ---------------------------------------------------------------------
+struct HeapItem {
+    int node;
+    int dist;
+};
+
+const int MAX_HEAP = MAX_DEVICES * MAX_DEVICES + MAX_DEVICES;
+
+class MinHeap {
+private:
+    HeapItem data[MAX_HEAP];
+    int size;
+
+    void swapItems(int a, int b) {
+        HeapItem temp = data[a];
+        data[a] = data[b];
+        data[b] = temp;
+    }
+
+public:
+    MinHeap() : size(0) {}
+    bool isEmpty() const { return size == 0; }
+
+    void push(int node, int dist) {
+        if (size >= MAX_HEAP) return;
+        data[size].node = node;
+        data[size].dist = dist;
+        int i = size++;
+        // move the new item up while it is smaller than its parent
+        while (i > 0 && data[(i - 1) / 2].dist > data[i].dist) {
+            swapItems(i, (i - 1) / 2);
+            i = (i - 1) / 2;
+        }
+    }
+
+    HeapItem pop() {
+        HeapItem smallest = data[0];
+        data[0] = data[--size];
+        int i = 0;
+        // move the item down while a child is smaller
+        while (true) {
+            int left = 2 * i + 1;
+            int right = 2 * i + 2;
+            int smallestIndex = i;
+            if (left < size && data[left].dist < data[smallestIndex].dist) smallestIndex = left;
+            if (right < size && data[right].dist < data[smallestIndex].dist) smallestIndex = right;
+            if (smallestIndex == i) break;
+            swapItems(i, smallestIndex);
+            i = smallestIndex;
+        }
+        return smallest;
+    }
+};
