@@ -1,7 +1,7 @@
 // =====================================================================
 //  PART 2 - PATH ALGORITHMS (2025818.h)
 //  Project: Computer Network Connectivity Analyzer (CS-222 DSA)
-//  Needs:   2025568.h (Graph)
+//  Needs:   2025568.h(Graph)
 //  Gives:   Stack, Queue, MinHeap, BFS, DFS, Dijkstra, all routes
 //  Compile the whole project with:  g++ -std=c++11 -o analyzer part4_main.cpp
 //  (part4_main.cpp includes the other files, so keep all 4 in one folder)
