@@ -1,5 +1,6 @@
 #pragma once
 #include <iostream>
+#include "2025568.h"
 using namespace std;
 
 
@@ -72,4 +73,55 @@ void mergeSort(SortItem items[], int n, bool descending, long long& comparisons)
     SortItem* temp = new SortItem[n];
     mergeSortRange(items, temp, 0, n - 1, descending, comparisons);
     delete[] temp;
+}
+// Recursive DFS: gives every connected device the same group number
+void markGroup(const Graph& g, int node, int groupId[], int id) {
+    groupId[node] = id;
+    for (Edge* e = g.firstEdge(node); e != nullptr; e = e->next) {
+        if (g.linkUsable(e) && groupId[e->to] == -1)
+            markGroup(g, e->to, groupId, id);
+    }
+}
+
+// Returns the number of groups; devices that are down get -1. O(V + E)
+int findGroups(const Graph& g, int groupId[]) {
+    for (int i = 0; i < MAX_DEVICES; i++) groupId[i] = -1;
+    int groups = 0;
+    for (int i = 0; i < g.slots(); i++) {
+        if (g.deviceUsable(i) && groupId[i] == -1) {
+            markGroup(g, i, groupId, groups);
+            groups++;
+        }
+    }
+    return groups;
+}
+
+void showNetworkGroups(const Graph& g) {
+    int groupId[MAX_DEVICES];
+    int groups = findGroups(g, groupId);
+
+    cout << "\nNetwork groups (devices that can talk to each other): " << groups << "\n";
+    for (int gr = 0; gr < groups; gr++) {
+        cout << "  Group " << (gr + 1) << ": ";
+        bool first = true;
+        for (int i = 0; i < g.slots(); i++) {
+            if (groupId[i] == gr) {
+                if (!first) cout << ", ";
+                cout << g.getDevice(i).name;
+                first = false;
+            }
+        }
+        cout << "\n";
+    }
+
+    bool firstDown = true;
+    for (int i = 0; i < g.slots(); i++) {
+        if (g.deviceExists(i) && !g.getDevice(i).isUp) {
+            cout << (firstDown ? "  Devices that are DOWN: " : ", ") << g.getDevice(i).name;
+            firstDown = false;
+        }
+    }
+    if (!firstDown) cout << "\n";
+
+    if (groups > 1) cout << "  WARNING: the network is split into " << groups << " separate parts!\n";
 }
