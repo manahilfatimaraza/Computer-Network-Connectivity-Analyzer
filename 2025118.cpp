@@ -14,7 +14,7 @@
 #include <ctime>
 #include <cstdlib>
 #include <limits>
-#include "2025568"
+#include "2025568.h"
 #include "2025818.h"
 #include "2025379.h"
 using namespace std;
@@ -160,7 +160,7 @@ public:
 //      <number of devices>
 //      name ip type up(1/0)           (one line per device)
 //      <number of links>
-//      deviceA deviceB latency up(1/0) (one line per link)
+//      device A device B latency up(1/0) (one line per link)
 // ---------------------------------------------------------------------
 bool saveNetwork(const Graph& g, const string& filename) {
     ofstream out(filename);
