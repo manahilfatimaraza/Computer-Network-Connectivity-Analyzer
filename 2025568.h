@@ -84,3 +84,122 @@ public:
         }
     }
 };
+// Device: one computer, router, switch, server, printer, etc.
+class Device {
+public:
+    string name;
+    string ip;
+    string type;
+    bool exists;   // false = this slot is empty (device was deleted)
+    bool isUp;     // false = device is down (failure simulation)
+};
+
+// Edge: one link to a neighbour (adjacency list node)
+class Edge {
+public:
+    int to;        // index of the neighbour device
+    int latency;   // time cost of the link in ms
+    bool isUp;     // false = link is down (failure simulation)
+    Edge* next;
+};
+
+// Graph: the whole network. Links are undirected, stored twice (A->B and B->A).
+class Graph {
+private:
+    Device devices[MAX_DEVICES];
+    Edge* adj[MAX_DEVICES];
+    int slotCount;
+    HashMap nameMap;
+    HashMap ipMap;
+
+    Edge* findEdge(int from, int to) const {
+        for (Edge* e = adj[from]; e != nullptr; e = e->next)
+            if (e->to == to) return e;
+        return nullptr;
+    }
+
+    void addEdgeOneWay(int from, int to, int latency) {
+        Edge* e = new Edge;
+        e->to = to;
+        e->latency = latency;
+        e->isUp = true;
+        e->next = adj[from];
+        adj[from] = e;
+    }
+
+    void removeEdgeOneWay(int from, int to) {
+        Edge* prev = nullptr;
+        Edge* cur = adj[from];
+        while (cur != nullptr) {
+            if (cur->to == to) {
+                if (prev == nullptr) adj[from] = cur->next;
+                else prev->next = cur->next;
+                delete cur;
+                return;
+            }
+            prev = cur;
+            cur = cur->next;
+        }
+    }
+
+public:
+    Graph() {
+        slotCount = 0;
+        for (int i = 0; i < MAX_DEVICES; i++) {
+            adj[i] = nullptr;
+            devices[i].exists = false;
+            devices[i].isUp = true;
+        }
+    }
+    ~Graph() { clear(); }
+    Graph(const Graph&) = delete;
+    Graph& operator=(const Graph&) = delete;
+
+    void clear() {
+        for (int i = 0; i < slotCount; i++) {
+            Edge* cur = adj[i];
+            while (cur != nullptr) {
+                Edge* nextEdge = cur->next;
+                delete cur;
+                cur = nextEdge;
+            }
+            adj[i] = nullptr;
+            devices[i].exists = false;
+            devices[i].isUp = true;
+        }
+        slotCount = 0;
+        nameMap.clear();
+        ipMap.clear();
+    }
+
+    // ----- simple getters -----
+    int slots() const { return slotCount; }
+    bool deviceExists(int i) const { return devices[i].exists; }
+    bool deviceUsable(int i) const { return devices[i].exists && devices[i].isUp; }
+    const Device& getDevice(int i) const { return devices[i]; }
+    Edge* firstEdge(int i) const { return adj[i]; }
+
+    bool linkUsable(const Edge* e) const {
+        return e->isUp && deviceUsable(e->to);
+    }
+
+    int countDevices() const {
+        int n = 0;
+        for (int i = 0; i < slotCount; i++)
+            if (devices[i].exists) n++;
+        return n;
+    }
+
+    int degree(int i) const {
+        int n = 0;
+        for (Edge* e = adj[i]; e != nullptr; e = e->next) n++;
+        return n;
+    }
+
+    // Find a device by NAME or IP. Returns its index, or -1 if not found.
+    int findDevice(const string& key) const {
+        int idx = nameMap.get(key);
+        if (idx == -1) idx = ipMap.get(key);
+        return idx;
+    }
+};
