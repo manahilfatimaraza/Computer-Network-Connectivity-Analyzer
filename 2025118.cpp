@@ -153,3 +153,99 @@ public:
             cout << "  " << users[i].username << "  -  " << roleName(users[i].role) << "\n";
     }
 };
+
+bool saveNetwork(const Graph& g, const string& filename) {
+    ofstream out(filename);
+    if (!out) return false;
+
+    out << g.countDevices() << "\n";
+    for (int i = 0; i < g.slots(); i++) {
+        if (!g.deviceExists(i)) continue;
+        const Device& d = g.getDevice(i);
+        out << d.name << " " << d.ip << " " << d.type << " " << (d.isUp ? 1 : 0) << "\n";
+    }
+
+    int linkCount = 0;
+    for (int i = 0; i < g.slots(); i++) {
+        if (!g.deviceExists(i)) continue;
+        for (Edge* e = g.firstEdge(i); e != nullptr; e = e->next)
+            if (i < e->to) linkCount++;
+    }
+    out << linkCount << "\n";
+    for (int i = 0; i < g.slots(); i++) {
+        if (!g.deviceExists(i)) continue;
+        for (Edge* e = g.firstEdge(i); e != nullptr; e = e->next) {
+            if (i < e->to) {
+                out << g.getDevice(i).name << " " << g.getDevice(e->to).name << " "
+                    << e->latency << " " << (e->isUp ? 1 : 0) << "\n";
+            }
+        }
+    }
+    return true;
+}
+
+bool loadNetwork(Graph& g, const string& filename) {
+    ifstream in(filename);
+    if (!in) return false;
+
+    g.clear();
+    int deviceCount;
+    if (!(in >> deviceCount)) return false;
+    for (int k = 0; k < deviceCount; k++) {
+        string name, ip, type;
+        int up;
+        if (!(in >> name >> ip >> type >> up)) return false;
+        g.addDevice(name, ip, type);
+        g.setDeviceStatus(name, up == 1);
+    }
+
+    int linkCount;
+    if (!(in >> linkCount)) return false;
+    for (int k = 0; k < linkCount; k++) {
+        string a, b;
+        int latency, up;
+        if (!(in >> a >> b >> latency >> up)) return false;
+        g.addLink(a, b, latency);
+        g.setLinkStatus(a, b, up == 1);
+    }
+    return true;
+}
+
+void loadSampleNetwork(Graph& g) {
+    g.clear();
+    g.addDevice("Router1", "192.168.1.1", "router");
+    g.addDevice("Switch1", "192.168.1.2", "switch");
+    g.addDevice("PC-A", "192.168.1.10", "pc");
+    g.addDevice("PC-B", "192.168.1.11", "pc");
+    g.addDevice("Server", "192.168.1.50", "server");
+    g.addDevice("Printer", "192.168.1.60", "printer");
+
+    g.addLink("Router1", "Switch1", 2);
+    g.addLink("Router1", "Server", 5);
+    g.addLink("Switch1", "Server", 4);
+    g.addLink("Switch1", "PC-A", 1);
+    g.addLink("Switch1", "PC-B", 1);
+    g.addLink("PC-A", "PC-B", 3);
+    g.addLink("Switch1", "Printer", 3);
+}
+
+void logAction(const string& username, const string& action) {
+    ofstream out(LOG_FILE, ios::app);
+    if (!out) return;
+    time_t now = time(nullptr);
+    string timeText = ctime(&now);
+    if (!timeText.empty() && timeText[timeText.size() - 1] == '\n')
+        timeText.erase(timeText.size() - 1);
+    out << "[" << timeText << "] " << username << ": " << action << "\n";
+}
+
+void showLog() {
+    ifstream in(LOG_FILE);
+    if (!in) {
+        cout << "\nThe log is empty.\n";
+        return;
+    }
+    cout << "\n----- Activity log -----\n";
+    string line;
+    while (getline(in, line)) cout << line << "\n";
+}
