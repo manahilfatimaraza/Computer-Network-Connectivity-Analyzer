@@ -125,3 +125,44 @@ void showNetworkGroups(const Graph& g) {
 
     if (groups > 1) cout << "  WARNING: the network is split into " << groups << " separate parts!\n";
 }
+// Take a device down (up = false) or bring it back, then show the groups
+bool changeDeviceStatus(Graph& g, const string& key, bool up) {
+    if (!g.setDeviceStatus(key, up)) return false;
+    cout << "\nDevice " << g.getDevice(g.findDevice(key)).name
+         << " is now " << (up ? "UP (restored)." : "DOWN.") << "\n";
+    showNetworkGroups(g);
+    return true;
+}
+
+// Same thing for a link
+bool changeLinkStatus(Graph& g, const string& a, const string& b, bool up) {
+    if (!g.setLinkStatus(a, b, up)) return false;
+    cout << "\nLink " << g.getDevice(g.findDevice(a)).name << " <-> "
+         << g.getDevice(g.findDevice(b)).name
+         << " is now " << (up ? "UP (restored)." : "DOWN.") << "\n";
+    showNetworkGroups(g);
+    return true;
+}
+
+// Critical = its failure splits the network into more groups. O(V * (V + E))
+void findCriticalDevices(Graph& g) {
+    int groupId[MAX_DEVICES];
+    int baseline = findGroups(g, groupId);
+    bool foundAny = false;
+
+    cout << "\nCritical devices (their failure would split the network):\n";
+    for (int i = 0; i < g.slots(); i++) {
+        if (!g.deviceUsable(i)) continue;
+
+        g.setDeviceUpByIndex(i, false);          // pretend it fails
+        int after = findGroups(g, groupId);
+        g.setDeviceUpByIndex(i, true);           // put it back
+
+        if (after > baseline) {
+            cout << "  - " << g.getDevice(i).name << " (network would split into "
+                 << after << " groups)\n";
+            foundAny = true;
+        }
+    }
+    if (!foundAny) cout << "  None. No single device failure splits the network.\n";
+}
