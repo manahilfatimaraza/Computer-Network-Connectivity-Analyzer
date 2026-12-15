@@ -249,3 +249,83 @@ void showLog() {
     string line;
     while (getline(in, line)) cout << line << "\n";
 }
+
+int readInt(const string& prompt) {
+    int value;
+    while (true) {
+        cout << prompt;
+        if (cin >> value) return value;
+        if (cin.eof()) exit(0);
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Please enter a number.\n";
+    }
+}
+
+string readWord(const string& prompt) {
+    string word;
+    cout << prompt;
+    if (!(cin >> word)) exit(0);
+    return word;
+}
+
+bool askYesNo(const string& prompt) {
+    string answer = readWord(prompt + " (y/n): ");
+    return answer == "y" || answer == "Y";
+}
+
+int askDevice(const Graph& g, const string& prompt) {
+    int idx = g.findDevice(readWord(prompt));
+    if (idx == -1) cout << "Error: device not found.\n";
+    return idx;
+}
+
+enum Action {
+    ACT_VIEW = 1, ACT_REPORT_CONN, ACT_REPORT_LAT,
+    ACT_REACH, ACT_SHORTEST, ACT_ALL_ROUTES,
+    ACT_FAIL_DEVICE, ACT_FAIL_LINK, ACT_RESTORE_DEVICE, ACT_RESTORE_LINK,
+    ACT_GROUPS, ACT_CRITICAL, ACT_COMPLEXITY,
+    ACT_ADD_DEVICE, ACT_REMOVE_DEVICE, ACT_UPDATE_DEVICE,
+    ACT_ADD_LINK, ACT_REMOVE_LINK, ACT_UPDATE_LINK,
+    ACT_ADD_USER, ACT_REMOVE_USER, ACT_LIST_USERS,
+    ACT_SAVE, ACT_LOAD, ACT_SAMPLE, ACT_VIEW_LOG
+};
+
+struct MenuItem {
+    int id;
+    const char* text;
+    int minRole;
+};
+
+const MenuItem MENU[] = {
+    // Viewer and above
+    { ACT_VIEW,           "View network topology",                    VIEWER },
+    { ACT_REPORT_CONN,    "Report: devices sorted by connections",    VIEWER },
+    { ACT_REPORT_LAT,     "Report: devices sorted by latency",        VIEWER },
+    // Network Engineer and above
+    { ACT_REACH,          "Check if two devices can reach each other", ENGINEER },
+    { ACT_SHORTEST,       "Shortest path between two devices",        ENGINEER },
+    { ACT_ALL_ROUTES,     "Show all routes between two devices",      ENGINEER },
+    { ACT_FAIL_DEVICE,    "Simulate device failure",                  ENGINEER },
+    { ACT_FAIL_LINK,      "Simulate link failure",                    ENGINEER },
+    { ACT_RESTORE_DEVICE, "Restore a device",                         ENGINEER },
+    { ACT_RESTORE_LINK,   "Restore a link",                           ENGINEER },
+    { ACT_GROUPS,         "Show network groups",                      ENGINEER },
+    { ACT_CRITICAL,       "Find critical devices",                    ENGINEER },
+    { ACT_COMPLEXITY,     "Time complexity comparison",               ENGINEER },
+    // Admin only
+    { ACT_ADD_DEVICE,     "Add device",                               ADMIN },
+    { ACT_REMOVE_DEVICE,  "Remove device",                            ADMIN },
+    { ACT_UPDATE_DEVICE,  "Update device",                            ADMIN },
+    { ACT_ADD_LINK,       "Add link",                                 ADMIN },
+    { ACT_REMOVE_LINK,    "Remove link",                              ADMIN },
+    { ACT_UPDATE_LINK,    "Update link latency",                      ADMIN },
+    { ACT_ADD_USER,       "Add user",                                 ADMIN },
+    { ACT_REMOVE_USER,    "Remove user",                              ADMIN },
+    { ACT_LIST_USERS,     "List users",                               ADMIN },
+    { ACT_SAVE,           "Save network to file",                     ADMIN },
+    { ACT_LOAD,           "Load network from file",                   ADMIN },
+    { ACT_SAMPLE,         "Load sample network",                      ADMIN },
+    { ACT_VIEW_LOG,       "View activity log",                        ADMIN }
+};
+const int MENU_SIZE = sizeof(MENU) / sizeof(MENU[0]);
