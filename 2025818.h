@@ -120,3 +120,61 @@ public:
         return smallest;
     }
 };
+
+// ---------------------------------------------------------------------
+//  Reachability with BFS (uses a Queue). Time: O(V + E)
+// ---------------------------------------------------------------------
+bool reachableBFS(const Graph& g, int src, int dst) {
+    if (!g.deviceUsable(src) || !g.deviceUsable(dst)) return false;
+
+    bool visited[MAX_DEVICES] = { false };
+    Queue q;
+    q.enqueue(src);
+    visited[src] = true;
+
+    while (!q.isEmpty()) {
+        int current = q.dequeue();
+        if (current == dst) return true;
+        for (Edge* e = g.firstEdge(current); e != nullptr; e = e->next) {
+            if (g.linkUsable(e) && !visited[e->to]) {
+                visited[e->to] = true;
+                q.enqueue(e->to);
+            }
+        }
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------------
+//  Reachability with DFS (uses a Stack). Time: O(V + E)
+// ---------------------------------------------------------------------
+bool reachableDFS(const Graph& g, int src, int dst) {
+    if (!g.deviceUsable(src) || !g.deviceUsable(dst)) return false;
+
+    bool visited[MAX_DEVICES] = { false };
+    Stack s;
+    s.push(src);
+    visited[src] = true;
+
+    while (!s.isEmpty()) {
+        int current = s.pop();
+        if (current == dst) return true;
+        for (Edge* e = g.firstEdge(current); e != nullptr; e = e->next) {
+            if (g.linkUsable(e) && !visited[e->to]) {
+                visited[e->to] = true;
+                s.push(e->to);
+            }
+        }
+    }
+    return false;
+}
+
+// Prints the result of both searches
+void showReachability(const Graph& g, int a, int b) {
+    cout << "\nChecking connection: " << g.getDevice(a).name
+         << " -> " << g.getDevice(b).name << "\n";
+    if (!g.deviceUsable(a) || !g.deviceUsable(b))
+        cout << "  Note: one of these devices is down.\n";
+    cout << "  BFS (queue): " << (reachableBFS(g, a, b) ? "REACHABLE" : "NOT reachable") << "\n";
+    cout << "  DFS (stack): " << (reachableDFS(g, a, b) ? "REACHABLE" : "NOT reachable") << "\n";
+}
