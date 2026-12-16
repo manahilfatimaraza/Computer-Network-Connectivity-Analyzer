@@ -203,3 +203,126 @@ public:
         return idx;
     }
 };
+    // ----- add / remove / update devices -----
+    bool addDevice(const string& name, const string& ip, const string& type) {
+        if (nameMap.get(name) != -1) {
+            cout << "Error: a device named " << name << " already exists.\n";
+            return false;
+        }
+        if (ipMap.get(ip) != -1) {
+            cout << "Error: the IP " << ip << " is already used by another device.\n";
+            return false;
+        }
+        int slot = -1;
+        for (int i = 0; i < slotCount; i++) {
+            if (!devices[i].exists) { slot = i; break; }
+        }
+        if (slot == -1) {
+            if (slotCount >= MAX_DEVICES) {
+                cout << "Error: the network is full (max " << MAX_DEVICES << " devices).\n";
+                return false;
+            }
+            slot = slotCount++;
+        }
+        devices[slot].name = name;
+        devices[slot].ip = ip;
+        devices[slot].type = type;
+        devices[slot].exists = true;
+        devices[slot].isUp = true;
+        adj[slot] = nullptr;
+        nameMap.put(name, slot);
+        ipMap.put(ip, slot);
+        return true;
+    }
+
+    bool removeDevice(const string& key) {
+        int idx = findDevice(key);
+        if (idx == -1) {
+            cout << "Error: device not found.\n";
+            return false;
+        }
+        Edge* cur = adj[idx];
+        while (cur != nullptr) {
+            Edge* nextEdge = cur->next;
+            removeEdgeOneWay(cur->to, idx);
+            delete cur;
+            cur = nextEdge;
+        }
+        adj[idx] = nullptr;
+        nameMap.remove(devices[idx].name);
+        ipMap.remove(devices[idx].ip);
+        devices[idx].exists = false;
+        return true;
+    }
+
+    bool updateDevice(const string& key, const string& newIp, const string& newType) {
+        int idx = findDevice(key);
+        if (idx == -1) {
+            cout << "Error: device not found.\n";
+            return false;
+        }
+        if (newIp != devices[idx].ip) {
+            if (ipMap.get(newIp) != -1) {
+                cout << "Error: the IP " << newIp << " is already used by another device.\n";
+                return false;
+            }
+            ipMap.remove(devices[idx].ip);
+            ipMap.put(newIp, idx);
+            devices[idx].ip = newIp;
+        }
+        devices[idx].type = newType;
+        return true;
+    }
+
+    // ----- add / remove / update links -----
+    bool addLink(const string& a, const string& b, int latency) {
+        int x = findDevice(a);
+        int y = findDevice(b);
+        if (x == -1 || y == -1) {
+            cout << "Error: one of the devices was not found.\n";
+            return false;
+        }
+        if (x == y) {
+            cout << "Error: a device cannot be linked to itself.\n";
+            return false;
+        }
+        if (latency <= 0) {
+            cout << "Error: latency must be greater than 0.\n";
+            return false;
+        }
+        if (findEdge(x, y) != nullptr) {
+            cout << "Error: these two devices are already linked.\n";
+            return false;
+        }
+        addEdgeOneWay(x, y, latency);
+        addEdgeOneWay(y, x, latency);
+        return true;
+    }
+
+    bool removeLink(const string& a, const string& b) {
+        int x = findDevice(a);
+        int y = findDevice(b);
+        if (x == -1 || y == -1 || findEdge(x, y) == nullptr) {
+            cout << "Error: that link does not exist.\n";
+            return false;
+        }
+        removeEdgeOneWay(x, y);
+        removeEdgeOneWay(y, x);
+        return true;
+    }
+
+    bool updateLink(const string& a, const string& b, int latency) {
+        int x = findDevice(a);
+        int y = findDevice(b);
+        if (x == -1 || y == -1 || findEdge(x, y) == nullptr) {
+            cout << "Error: that link does not exist.\n";
+            return false;
+        }
+        if (latency <= 0) {
+            cout << "Error: latency must be greater than 0.\n";
+            return false;
+        }
+        findEdge(x, y)->latency = latency;
+        findEdge(y, x)->latency = latency;
+        return true;
+    }
