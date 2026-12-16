@@ -329,3 +329,197 @@ const MenuItem MENU[] = {
     { ACT_VIEW_LOG,       "View activity log",                        ADMIN }
 };
 const int MENU_SIZE = sizeof(MENU) / sizeof(MENU[0]);
+
+bool handleAction(int action, Graph& g, UserManager& users, const string& username) {
+    switch (action) {
+
+    // ----- Viewer actions -----
+    case ACT_VIEW:
+        g.display();
+        break;
+    case ACT_REPORT_CONN:
+        showReport(g, true);
+        break;
+    case ACT_REPORT_LAT:
+        showReport(g, false);
+        break;
+
+    // ----- Network Engineer actions -----
+    case ACT_REACH: {
+        int a = askDevice(g, "From device (name or IP): ");
+        if (a == -1) break;
+        int b = askDevice(g, "To device (name or IP): ");
+        if (b == -1) break;
+        showReachability(g, a, b);
+        break;
+    }
+    case ACT_SHORTEST: {
+        int a = askDevice(g, "From device (name or IP): ");
+        if (a == -1) break;
+        int b = askDevice(g, "To device (name or IP): ");
+        if (b == -1) break;
+        showShortestPath(g, a, b);
+        break;
+    }
+    case ACT_ALL_ROUTES: {
+        int a = askDevice(g, "From device (name or IP): ");
+        if (a == -1) break;
+        int b = askDevice(g, "To device (name or IP): ");
+        if (b == -1) break;
+        showAllRoutes(g, a, b);
+        break;
+    }
+    case ACT_FAIL_DEVICE: {
+        string name = readWord("Device to bring DOWN: ");
+        if (changeDeviceStatus(g, name, false))
+            logAction(username, "Simulated failure of device " + name);
+        break;
+    }
+    case ACT_FAIL_LINK: {
+        string a = readWord("First device of the link: ");
+        string b = readWord("Second device of the link: ");
+        if (changeLinkStatus(g, a, b, false))
+            logAction(username, "Simulated failure of link " + a + " <-> " + b);
+        break;
+    }
+    case ACT_RESTORE_DEVICE: {
+        string name = readWord("Device to bring UP: ");
+        if (changeDeviceStatus(g, name, true))
+            logAction(username, "Restored device " + name);
+        break;
+    }
+    case ACT_RESTORE_LINK: {
+        string a = readWord("First device of the link: ");
+        string b = readWord("Second device of the link: ");
+        if (changeLinkStatus(g, a, b, true))
+            logAction(username, "Restored link " + a + " <-> " + b);
+        break;
+    }
+    case ACT_GROUPS:
+        showNetworkGroups(g);
+        break;
+    case ACT_CRITICAL:
+        findCriticalDevices(g);
+        break;
+    case ACT_COMPLEXITY:
+        showComplexity(g);
+        break;
+
+    // ----- Admin actions -----
+    case ACT_ADD_DEVICE: {
+        string name = readWord("Device name (no spaces): ");
+        string ip = readWord("IP address: ");
+        string type = readWord("Type (router/switch/pc/server/...): ");
+        if (g.addDevice(name, ip, type)) {
+            cout << "Device added.\n";
+            logAction(username, "Added device " + name);
+            return true;
+        }
+        break;
+    }
+    case ACT_REMOVE_DEVICE: {
+        string name = readWord("Device to remove (name or IP): ");
+        if (g.removeDevice(name)) {
+            cout << "Device removed (and all its links).\n";
+            logAction(username, "Removed device " + name);
+            return true;
+        }
+        break;
+    }
+    case ACT_UPDATE_DEVICE: {
+        string name = readWord("Device to update (name or IP): ");
+        string ip = readWord("New IP address: ");
+        string type = readWord("New type: ");
+        if (g.updateDevice(name, ip, type)) {
+            cout << "Device updated.\n";
+            logAction(username, "Updated device " + name);
+            return true;
+        }
+        break;
+    }
+    case ACT_ADD_LINK: {
+        string a = readWord("First device: ");
+        string b = readWord("Second device: ");
+        int latency = readInt("Latency in ms: ");
+        if (g.addLink(a, b, latency)) {
+            cout << "Link added.\n";
+            logAction(username, "Added link " + a + " <-> " + b);
+            return true;
+        }
+        break;
+    }
+    case ACT_REMOVE_LINK: {
+        string a = readWord("First device: ");
+        string b = readWord("Second device: ");
+        if (g.removeLink(a, b)) {
+            cout << "Link removed.\n";
+            logAction(username, "Removed link " + a + " <-> " + b);
+            return true;
+        }
+        break;
+    }
+    case ACT_UPDATE_LINK: {
+        string a = readWord("First device: ");
+        string b = readWord("Second device: ");
+        int latency = readInt("New latency in ms: ");
+        if (g.updateLink(a, b, latency)) {
+            cout << "Link updated.\n";
+            logAction(username, "Updated latency of link " + a + " <-> " + b);
+            return true;
+        }
+        break;
+    }
+    case ACT_ADD_USER: {
+        string name = readWord("New username: ");
+        string password = readWord("Password: ");
+        int role = readInt("Role (1 = Viewer, 2 = Network Engineer, 3 = Admin): ");
+        if (users.addUser(name, password, role)) {
+            cout << "User added.\n";
+            logAction(username, "Added user " + name);
+        }
+        break;
+    }
+    case ACT_REMOVE_USER: {
+        string name = readWord("Username to remove: ");
+        if (users.removeUser(name, username)) {
+            cout << "User removed.\n";
+            logAction(username, "Removed user " + name);
+        }
+        break;
+    }
+    case ACT_LIST_USERS:
+        users.list();
+        break;
+    case ACT_SAVE:
+        if (saveNetwork(g, NETWORK_FILE)) {
+            cout << "Network saved to " << NETWORK_FILE << ".\n";
+            logAction(username, "Saved the network");
+        } else {
+            cout << "Error: could not write the file.\n";
+        }
+        break;
+    case ACT_LOAD:
+        if (askYesNo("This replaces the current network. Continue?")) {
+            if (loadNetwork(g, NETWORK_FILE)) {
+                cout << "Network loaded from " << NETWORK_FILE << ".\n";
+                logAction(username, "Loaded the network from file");
+            } else {
+                cout << "Error: could not read " << NETWORK_FILE << " correctly.\n";
+            }
+        }
+        break;
+    case ACT_SAMPLE:
+        if (askYesNo("This replaces the current network. Continue?")) {
+            loadSampleNetwork(g);
+            cout << "Sample network loaded.\n";
+            logAction(username, "Loaded the sample network");
+            return true;
+        }
+        break;
+    case ACT_VIEW_LOG:
+        showLog();
+        break;
+    }
+    return false;
+}
+
