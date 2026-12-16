@@ -166,3 +166,49 @@ void findCriticalDevices(Graph& g) {
     }
     if (!foundAny) cout << "  None. No single device failure splits the network.\n";
 }
+// Average latency of a device's links (-1 if it has none)
+double averageLatency(const Graph& g, int device) {
+    int total = 0, count = 0;
+    for (Edge* e = g.firstEdge(device); e != nullptr; e = e->next) {
+        total += e->latency;
+        count++;
+    }
+    return count == 0 ? -1.0 : (double)total / count;
+}
+
+void showReport(const Graph& g, bool byConnections) {
+    SortItem items[MAX_DEVICES];
+    int n = 0;
+    for (int i = 0; i < g.slots(); i++) {
+        if (!g.deviceExists(i)) continue;
+        if (byConnections) {
+            items[n].device = i;
+            items[n].value = g.degree(i);
+            n++;
+        } else {
+            double avg = averageLatency(g, i);
+            if (avg >= 0) {                  // skip devices with no links
+                items[n].device = i;
+                items[n].value = avg;
+                n++;
+            }
+        }
+    }
+    if (n == 0) {
+        cout << "\nNothing to report yet.\n";
+        return;
+    }
+
+    long long comparisons = 0;
+    // most connections first / lowest latency first
+    mergeSort(items, n, byConnections, comparisons);
+
+    if (byConnections) cout << "\nDevices sorted by number of connections (most first):\n";
+    else cout << "\nDevices sorted by average link latency (lowest first):\n";
+    for (int i = 0; i < n; i++) {
+        cout << "  " << (i + 1) << ". " << g.getDevice(items[i].device).name << "  -  ";
+        if (byConnections) cout << (int)items[i].value << " link(s)\n";
+        else cout << items[i].value << " ms\n";
+    }
+    cout << "  (sorted with Merge Sort)\n";
+}
