@@ -326,3 +326,57 @@ public:
         findEdge(y, x)->latency = latency;
         return true;
     }
+    // ----- device / link up and down (failure simulation) -----
+    void setDeviceUpByIndex(int idx, bool up) { devices[idx].isUp = up; }
+
+    bool setDeviceStatus(const string& key, bool up) {
+        int idx = findDevice(key);
+        if (idx == -1) {
+            cout << "Error: device not found.\n";
+            return false;
+        }
+        devices[idx].isUp = up;
+        return true;
+    }
+
+    bool setLinkStatus(const string& a, const string& b, bool up) {
+        int x = findDevice(a);
+        int y = findDevice(b);
+        if (x == -1 || y == -1 || findEdge(x, y) == nullptr) {
+            cout << "Error: that link does not exist.\n";
+            return false;
+        }
+        findEdge(x, y)->isUp = up;
+        findEdge(y, x)->isUp = up;
+        return true;
+    }
+
+    // ----- print the whole network -----
+    void display() const {
+        int n = countDevices();
+        if (n == 0) {
+            cout << "\nThe network is empty.\n";
+            return;
+        }
+        cout << "\nDevices (" << n << "):\n";
+        for (int i = 0; i < slotCount; i++) {
+            if (!devices[i].exists) continue;
+            cout << "  " << devices[i].name << "   IP " << devices[i].ip
+                 << "   type " << devices[i].type
+                 << "   [" << (devices[i].isUp ? "UP" : "DOWN") << "]\n";
+        }
+        cout << "\nLinks:\n";
+        int linkCount = 0;
+        for (int i = 0; i < slotCount; i++) {
+            if (!devices[i].exists) continue;
+            for (Edge* e = adj[i]; e != nullptr; e = e->next) {
+                if (i < e->to) {
+                    cout << "  " << devices[i].name << " <-> " << devices[e->to].name
+                         << "   latency " << e->latency << " ms"
+                         << "   [" << (e->isUp ? "UP" : "DOWN") << "]\n";
+                    linkCount++;
+                }
+            }
+        }
+        if (linkCount == 0) cout << "  (no links yet)\n";
+    }
