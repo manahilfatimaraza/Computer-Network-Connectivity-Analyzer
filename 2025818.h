@@ -178,3 +178,63 @@ void showReachability(const Graph& g, int a, int b) {
     cout << "  BFS (queue): " << (reachableBFS(g, a, b) ? "REACHABLE" : "NOT reachable") << "\n";
     cout << "  DFS (stack): " << (reachableDFS(g, a, b) ? "REACHABLE" : "NOT reachable") << "\n";
 }
+
+// ---------------------------------------------------------------------
+//  Shortest path with Dijkstra's algorithm (uses a MinHeap).
+//  Time: O((V + E) log V)
+// ---------------------------------------------------------------------
+void showShortestPath(const Graph& g, int src, int dst) {
+    if (!g.deviceUsable(src) || !g.deviceUsable(dst)) {
+        cout << "\nOne of these devices is down, so there is no path.\n";
+        return;
+    }
+
+    int dist[MAX_DEVICES];     // best known latency from src
+    int prev[MAX_DEVICES];     // previous device on the best path
+    bool done[MAX_DEVICES];    // true when the best distance is final
+    for (int i = 0; i < MAX_DEVICES; i++) {
+        dist[i] = INF;
+        prev[i] = -1;
+        done[i] = false;
+    }
+
+    MinHeap heap;
+    dist[src] = 0;
+    heap.push(src, 0);
+
+    while (!heap.isEmpty()) {
+        HeapItem top = heap.pop();
+        int u = top.node;
+        if (done[u]) continue;          // skip outdated heap entries
+        done[u] = true;
+
+        for (Edge* e = g.firstEdge(u); e != nullptr; e = e->next) {
+            if (!g.linkUsable(e)) continue;
+            int v = e->to;
+            if (dist[u] + e->latency < dist[v]) {
+                dist[v] = dist[u] + e->latency;
+                prev[v] = u;
+                heap.push(v, dist[v]);
+            }
+        }
+    }
+
+    if (dist[dst] == INF) {
+        cout << "\nNo path exists between " << g.getDevice(src).name
+             << " and " << g.getDevice(dst).name << ".\n";
+        return;
+    }
+
+    // The path was stored backwards (dst -> src). A Stack reverses it.
+    Stack reversePath;
+    for (int node = dst; node != -1; node = prev[node]) reversePath.push(node);
+
+    cout << "\nShortest path: ";
+    bool first = true;
+    while (!reversePath.isEmpty()) {
+        if (!first) cout << " -> ";
+        cout << g.getDevice(reversePath.pop()).name;
+        first = false;
+    }
+    cout << "\nTotal latency: " << dist[dst] << " ms\n";
+}
