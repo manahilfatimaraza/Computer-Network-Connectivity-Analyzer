@@ -523,3 +523,80 @@ bool handleAction(int action, Graph& g, UserManager& users, const string& userna
     return false;
 }
 
+void runSession(Graph& g, UserManager& users, const string& username, int role) {
+    bool unsaved = false;
+    logAction(username, "Logged in");
+
+    while (true) {
+        int visible[MENU_SIZE];
+        int n = 0;
+
+        cout << "\n===== MENU - " << username << " (" << roleName(role) << ") =====\n";
+        for (int i = 0; i < MENU_SIZE; i++) {
+            if (role >= MENU[i].minRole) {
+                visible[n++] = i;
+                cout << " " << n << ". " << MENU[i].text << "\n";
+            }
+        }
+        cout << " 0. Logout\n";
+
+        int choice = readInt("Choose: ");
+        if (choice == 0) {
+            if (role == ADMIN && unsaved && askYesNo("You have unsaved changes. Save now?")) {
+                if (saveNetwork(g, NETWORK_FILE)) {
+                    cout << "Network saved.\n";
+                    logAction(username, "Saved the network");
+                }
+            }
+            logAction(username, "Logged out");
+            return;
+        }
+        if (choice < 1 || choice > n) {
+            cout << "Invalid choice.\n";
+            continue;
+        }
+
+        int action = MENU[visible[choice - 1]].id;
+        if (handleAction(action, g, users, username)) unsaved = true;
+        if (action == ACT_SAVE) unsaved = false;
+    }
+}
+
+int main() {
+    Graph network;
+    UserManager users;
+    users.load();
+
+    cout << "==============================================\n";
+    cout << "   COMPUTER NETWORK CONNECTIVITY ANALYZER\n";
+    cout << "==============================================\n";
+    if (loadNetwork(network, NETWORK_FILE))
+        cout << "Loaded the saved network from " << NETWORK_FILE << ".\n";
+
+    while (true) {
+        cout << "\n1. Login\n0. Exit\n";
+        int choice = readInt("Choose: ");
+        if (choice == 0) break;
+        if (choice != 1) {
+            cout << "Invalid choice.\n";
+            continue;
+        }
+
+        bool loggedIn = false;
+        for (int attempt = 1; attempt <= 3 && !loggedIn; attempt++) {
+            string username = readWord("Username: ");
+            string password = readWord("Password: ");
+            int role = users.login(username, password);
+            if (role != 0) {
+                loggedIn = true;
+                cout << "\nWelcome, " << username << "!\n";
+                runSession(network, users, username, role);
+            } else {
+                cout << "Wrong username or password (" << attempt << "/3).\n";
+            }
+        }
+    }
+
+    cout << "Goodbye!\n";
+    return 0;
+}
