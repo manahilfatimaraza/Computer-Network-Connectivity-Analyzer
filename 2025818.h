@@ -238,3 +238,62 @@ void showShortestPath(const Graph& g, int src, int dst) {
     }
     cout << "\nTotal latency: " << dist[dst] << " ms\n";
 }
+// ---------------------------------------------------------------------
+//  All possible routes (recursion + backtracking).
+//  Worst case time is exponential, so we stop after MAX_ROUTES routes.
+// ---------------------------------------------------------------------
+const int MAX_ROUTES = 50;
+
+void findAllRoutes(const Graph& g, int current, int target, bool visited[],
+                   int path[], int pathLen, int latency, int& count) {
+    if (count >= MAX_ROUTES) return;
+
+    // base case: we reached the target, print this route
+    if (current == target) {
+        count++;
+        cout << "  Route " << count << ": ";
+        for (int i = 0; i < pathLen; i++) {
+            if (i > 0) cout << " -> ";
+            cout << g.getDevice(path[i]).name;
+        }
+        cout << "   (latency " << latency << " ms)\n";
+        return;
+    }
+
+    // recursive case: try every usable neighbour we have not visited yet
+    for (Edge* e = g.firstEdge(current); e != nullptr; e = e->next) {
+        if (g.linkUsable(e) && !visited[e->to]) {
+            visited[e->to] = true;           // choose
+            path[pathLen] = e->to;
+            findAllRoutes(g, e->to, target, visited, path, pathLen + 1,
+                          latency + e->latency, count);
+            visited[e->to] = false;          // un-choose (backtrack)
+        }
+    }
+}
+
+void showAllRoutes(const Graph& g, int src, int dst) {
+    if (src == dst) {
+        cout << "\nChoose two different devices.\n";
+        return;
+    }
+    if (!g.deviceUsable(src) || !g.deviceUsable(dst)) {
+        cout << "\nOne of these devices is down, so there are no routes.\n";
+        return;
+    }
+
+    bool visited[MAX_DEVICES] = { false };
+    int path[MAX_DEVICES];
+    int count = 0;
+
+    visited[src] = true;
+    path[0] = src;
+
+    cout << "\nAll routes from " << g.getDevice(src).name
+         << " to " << g.getDevice(dst).name << ":\n";
+    findAllRoutes(g, src, dst, visited, path, 1, 0, count);
+
+    if (count == 0) cout << "  No route exists.\n";
+    else if (count >= MAX_ROUTES) cout << "  (stopped after " << MAX_ROUTES << " routes)\n";
+    else cout << "  Total routes found: " << count << "\n";
+}
