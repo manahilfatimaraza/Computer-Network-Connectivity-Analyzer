@@ -202,7 +202,7 @@ public:
         if (idx == -1) idx = ipMap.get(key);
         return idx;
     }
-};
+
     // ----- add / remove / update devices -----
     bool addDevice(const string& name, const string& ip, const string& type) {
         if (nameMap.get(name) != -1) {
@@ -380,3 +380,4 @@ public:
         }
         if (linkCount == 0) cout << "  (no links yet)\n";
     }
+};
