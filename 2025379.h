@@ -212,3 +212,61 @@ void showReport(const Graph& g, bool byConnections) {
     }
     cout << "  (sorted with Merge Sort)\n";
 }
+// Runs all 3 sorts on the same data and prints how many comparisons each needed
+void compareSorts(const char* label, const SortItem source[], int n) {
+    SortItem* a = new SortItem[n];
+    SortItem* b = new SortItem[n];
+    SortItem* c = new SortItem[n];
+    for (int i = 0; i < n; i++) a[i] = b[i] = c[i] = source[i];
+
+    long long bubbleComps = 0, insertionComps = 0, mergeComps = 0;
+    bubbleSort(a, n, false, bubbleComps);
+    insertionSort(b, n, false, insertionComps);
+    mergeSort(c, n, false, mergeComps);
+
+    cout << "\n" << label << " (n = " << n << "), number of comparisons:\n";
+    cout << "  Bubble sort    : " << bubbleComps << "\n";
+    cout << "  Insertion sort : " << insertionComps << "\n";
+    cout << "  Merge sort     : " << mergeComps << "\n";
+
+    delete[] a;
+    delete[] b;
+    delete[] c;
+}
+
+void showComplexity(const Graph& g) {
+    cout << "\n---------- TIME COMPLEXITY (V = devices, E = links) ----------\n";
+    cout << "  Hash map lookup (name / IP)      O(1) on average\n";
+    cout << "  Reachability (BFS / DFS)         O(V + E)\n";
+    cout << "  Shortest path (Dijkstra + heap)  O((V + E) log V)\n";
+    cout << "  All routes (recursion)           exponential in the worst case\n";
+    cout << "  Network groups (recursive DFS)   O(V + E)\n";
+    cout << "  Critical devices                 O(V * (V + E))\n";
+    cout << "  Bubble sort / Insertion sort     O(n^2)\n";
+    cout << "  Merge sort                       O(n log n)\n";
+
+    // real data: devices of the current network, by connections
+    SortItem items[MAX_DEVICES];
+    int n = 0;
+    for (int i = 0; i < g.slots(); i++) {
+        if (g.deviceExists(i)) {
+            items[n].device = i;
+            items[n].value = g.degree(i);
+            n++;
+        }
+    }
+    if (n >= 2) compareSorts("Your network", items, n);
+
+    // bigger test: 1000 pseudo-random numbers
+    const int BIG = 1000;
+    SortItem* big = new SortItem[BIG];
+    unsigned long long seed = 12345;
+    for (int i = 0; i < BIG; i++) {
+        seed = (seed * 1103515245ULL + 12345ULL) % 2147483648ULL;
+        big[i].device = i;
+        big[i].value = (double)(seed % 10000);
+    }
+    compareSorts("Benchmark with random data", big, BIG);
+    delete[] big;
+    cout << "\nMerge sort needs far fewer comparisons as the data gets bigger.\n";
+}
